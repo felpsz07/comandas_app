@@ -2,63 +2,60 @@ import { Typography, Box, Avatar, Paper } from "@mui/material";
 import { ClipboardList, TrendingUp, Users, Package } from "lucide-react";
 import PageLayout from "../components/common/PageLayout";
 
-const StatCard = ({ icon: Icon, label, value, sub, subColor = "success.main" }) => (
+const StatCard = ({ icon: Icon, label, value, sub, subColor = "#10b981" }) => (
   <Paper
-    elevation={1}
-    sx={{ p: 2, borderRadius: 2, flex: 1, minWidth: 160 }}
+    elevation={0}
+    sx={{
+      p: 2,
+      borderRadius: 2,
+      border: "0.5px solid #e2e8f0",
+      bgcolor: "#fff",
+      flex: 1,
+      minWidth: 140,
+    }}
   >
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-      <Icon size={16} color="#64748b" />
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
+      <Icon size={15} color="#94a3b8" />
+      <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>{label}</Typography>
     </Box>
-    <Typography variant="h5" fontWeight={500}>
+    <Typography sx={{ fontSize: 24, fontWeight: 600, color: "#1e293b", mb: 0.5 }}>
       {value}
     </Typography>
     {sub && (
-      <Typography
-        variant="caption"
-        sx={{ color: subColor, mt: 0.5, display: "block" }}
-      >
-        {sub}
-      </Typography>
+      <Typography sx={{ fontSize: 11, color: subColor }}>{sub}</Typography>
     )}
   </Paper>
 );
 
 const Dashboard = () => (
-  <PageLayout title="Dashboard" maxWidth="xl">
+  <PageLayout title="Dashboard">
+
     <Paper
       elevation={0}
       sx={{
         p: 2.5,
         borderRadius: 2,
-        border: "0.5px solid",
-        borderColor: "divider",
+        border: "0.5px solid #e2e8f0",
+        bgcolor: "#fff",
         display: "flex",
         alignItems: "center",
-        gap: 3,
-        flexWrap: "wrap",
+        gap: 2,
       }}
     >
       <Avatar
         src="/src/assets/Felipe.jpeg"
-        sx={{ width: 56, height: 56, border: "3px solid #f59e0b" }}
+        sx={{ width: 150, height: 150, border: "2px solid #f59e0b" }}
       />
       <Box>
-        <Typography variant="h6" fontWeight={500}>
-          Bem-vindo, Felipe!
+        <Typography sx={{ fontWeight: 1000, fontSize: 15, color: "#1e293b" }}>
+          Bem-vindo!
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography sx={{ fontSize: 13, color: "#94a3b8" }}>
           Sistema desenvolvido por Felipe
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography sx={{ fontSize: 13, color: "#94a3b8" }}>
           {new Date().toLocaleDateString("pt-BR", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
+            weekday: "long", year: "numeric", month: "long", day: "numeric",
           })}
         </Typography>
       </Box>

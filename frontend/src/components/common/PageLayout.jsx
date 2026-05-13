@@ -1,33 +1,23 @@
 import { Box, Typography } from "@mui/material";
 
-const PageLayout = ({ children, title, actions, maxWidth = "lg" }) => (
-  <Box
-    sx={{
-      width: "100%",
-      maxWidth:
-        maxWidth === "lg" ? 1200 : maxWidth === "md" ? 900 : maxWidth === "xl" ? "100%" : 600,
-      mx: "auto",
-      p: { xs: 2, sm: 3 },
-    }}
-  >
-    {/* Cabeçalho da página */}
+const PageLayout = ({ children, title, actions }) => (
+  <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    {/* Topbar */}
     <Box
       sx={{
-        mb: 3,
-        pb: 2,
-        borderBottom: "0.5px solid",
-        borderColor: "divider",
+        height: 52,
+        bgcolor: "#fff",
+        borderBottom: "0.5px solid #e2e8f0",
+        px: 3,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        flexWrap: "wrap",
-        gap: 1,
+        flexShrink: 0,
       }}
     >
-      <Typography variant="h5" fontWeight={500} color="text.primary">
+      <Typography variant="h6" sx={{ fontWeight: 500, fontSize: 16, color: "#1e293b" }}>
         {title}
       </Typography>
-
       {actions && (
         <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
           {actions}
@@ -36,7 +26,9 @@ const PageLayout = ({ children, title, actions, maxWidth = "lg" }) => (
     </Box>
 
     {/* Conteúdo */}
-    {children}
+    <Box sx={{ flex: 1, p: 3, bgcolor: "#f8fafc" }}>
+      {children}
+    </Box>
   </Box>
 );
 
