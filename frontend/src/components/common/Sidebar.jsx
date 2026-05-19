@@ -6,12 +6,14 @@ import {
 
 import {
   Dashboard, People, Group, RestaurantMenu,
-  Receipt, PointOfSale, Logout, Menu as MenuIcon
+  Receipt, PointOfSale, Logout, AccountCircle,
+  Menu as MenuIcon
 } from "@mui/icons-material";
 
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
+import UserProfile from "./UserProfile";
 
 const SIDEBAR_WIDTH = 220;
 
@@ -24,7 +26,7 @@ const menuItems = [
   { label: "Caixa",        icon: <PointOfSale />,    path: "/caixa" },
 ];
 
-const SidebarContent = ({ onNavigate, onLogout, location }) => {
+const SidebarContent = ({ onNavigate, onLogout, onProfileOpen, location, user }) => {
   const isActive = (path) => location.pathname === path;
 
   return (
@@ -35,10 +37,6 @@ const SidebarContent = ({ onNavigate, onLogout, location }) => {
         bgcolor: "#1a1f2e",
         display: "flex",
         flexDirection: "column",
-        position: "fixed",
-        top: 0,
-        left: 0,
-        zIndex: 100,
       }}
     >
       {/* Logo */}
@@ -89,9 +87,7 @@ const SidebarContent = ({ onNavigate, onLogout, location }) => {
               cursor: "pointer",
               bgcolor: isActive(item.path) ? "#f59e0b" : "transparent",
               "&:hover": {
-                bgcolor: isActive(item.path)
-                  ? "#f59e0b"
-                  : "rgba(255,255,255,0.06)",
+                bgcolor: isActive(item.path) ? "#f59e0b" : "rgba(255,255,255,0.06)",
               },
             }}
           >
@@ -127,8 +123,10 @@ const SidebarContent = ({ onNavigate, onLogout, location }) => {
             px: 1.5,
             py: 1,
             borderRadius: 2,
+            cursor: "pointer",
             "&:hover": { bgcolor: "rgba(255,255,255,0.06)" },
           }}
+          onClick={onProfileOpen}
         >
           <Avatar
             sx={{
@@ -140,19 +138,19 @@ const SidebarContent = ({ onNavigate, onLogout, location }) => {
               fontWeight: 700,
             }}
           >
-            FE
+            {user?.nome ? user.nome.charAt(0).toUpperCase() : <AccountCircle />}
           </Avatar>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ color: "#fff", fontSize: 12, fontWeight: 500 }}>
-              Felipe
+            <Typography sx={{ color: "#fff", fontSize: 12, fontWeight: 500 }} noWrap>
+              {user?.nome || "Usuário"}
             </Typography>
             <Typography sx={{ color: "rgba(255,255,255,0.4)", fontSize: 10 }}>
-              Administrador
+              {user?.perfil || "Administrador"}
             </Typography>
           </Box>
           <Tooltip title="Sair" arrow>
             <IconButton
-              onClick={onLogout}
+              onClick={(e) => { e.stopPropagation(); onLogout(); }}
               size="small"
               sx={{
                 color: "rgba(255,255,255,0.3)",
@@ -171,8 +169,9 @@ const SidebarContent = ({ onNavigate, onLogout, location }) => {
 const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileAnchorEl, setProfileAnchorEl] = useState(null);
 
   if (!isAuthenticated) return null;
 
@@ -180,6 +179,9 @@ const Sidebar = () => {
     navigate(path);
     setMobileOpen(false);
   };
+
+  const handleProfileOpen = (event) => setProfileAnchorEl(event.currentTarget);
+  const handleProfileClose = () => setProfileAnchorEl(null);
 
   return (
     <>
@@ -202,12 +204,23 @@ const Sidebar = () => {
       </Box>
 
       {/* Sidebar desktop */}
-      <Box sx={{ display: { xs: "none", md: "block" }, width: SIDEBAR_WIDTH, flexShrink: 0 }}>
-        <SidebarContent
-          onNavigate={handleNavigate}
-          onLogout={logout}
-          location={location}
-        />
+      <Box
+        sx={{
+          display: { xs: "none", md: "block" },
+          width: SIDEBAR_WIDTH,
+          flexShrink: 0,
+          position: "relative",
+        }}
+      >
+        <Box sx={{ position: "fixed", top: 0, left: 0, width: SIDEBAR_WIDTH, height: "100vh" }}>
+          <SidebarContent
+            onNavigate={handleNavigate}
+            onLogout={logout}
+            onProfileOpen={handleProfileOpen}
+            location={location}
+            user={user}
+          />
+        </Box>
       </Box>
 
       {/* Drawer mobile */}
@@ -215,8 +228,6 @@ const Sidebar = () => {
         variant="temporary"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        ModalProps={{ keepMounted: true }}
-        disableEnforceFocus
         sx={{
           display: { xs: "block", md: "none" },
           "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH, border: "none" },
@@ -225,9 +236,17 @@ const Sidebar = () => {
         <SidebarContent
           onNavigate={handleNavigate}
           onLogout={logout}
+          onProfileOpen={handleProfileOpen}
           location={location}
+          user={user}
         />
       </Drawer>
+
+      {/* Menu de perfil dropdown */}
+      <UserProfile
+        anchorEl={profileAnchorEl}
+        onClose={handleProfileClose}
+      />
     </>
   );
 };
