@@ -47,6 +47,7 @@ DETALHE: '/recebimento/comandas/detalhe/:ids', // GET - detalhar comandas
 RECEBER: '/recebimento/completo', // POST - processar recebimento
 COMPROVANTE: '/recebimento/comprovante/:id', // GET - gerar comprovante
 },
+
 AUDITORIA: {
 LIST: '/auditoria', // GET - listar auditorias
 ACOES: '/auditoria/acoes', // GET - listar ações
