@@ -23,11 +23,13 @@ const menuItems = [
   { label: "Clientes",     icon: <Group />,          path: "/clientes" },
   { label: "Funcionários", icon: <People />,         path: "/funcionarios" },
   { label: "Comandas",     icon: <Receipt />,        path: "/comandas" },
-  { label: "Caixa",        icon: <PointOfSale />,    path: "/caixa" },
+  { label: "Recebimentos", icon: <PointOfSale />,    path: "/recebimentos" },
 ];
 
 const SidebarContent = ({ onNavigate, onLogout, onProfileOpen, location, user }) => {
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) =>
+  location.pathname === path ||
+  (path === "/recebimentos" && location.pathname.startsWith("/recebimento/"));
 
   return (
     <Box

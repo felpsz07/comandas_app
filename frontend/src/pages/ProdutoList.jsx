@@ -1,31 +1,88 @@
-import {
-  Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Paper, Button, Card,
-  CardContent, Typography, Box, Chip
-} from '@mui/material';
-
-import { Add } from '@mui/icons-material';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Table, TableBody, TableCell, TableHead, TableRow,
+  Paper, Button, Card, CardContent, Typography, Box, Chip
+} from '@mui/material';
+import { Add } from '@mui/icons-material';
 import PageLayout from "../components/common/PageLayout";
 import ActionButtons from "../components/common/ActionButtons";
+import ProdutoFilters from '../components/common/ProdutoFilters';
+import Pagination from '../components/common/Pagination';
+import { produtoService } from '../services/produtoService';
+import showSnackbar from '../utils/snackbar';
+import showConfirm from '../utils/confirm';
 
 function ProdutoList() {
   const navigate = useNavigate();
 
-  const produtos = [
-    { id: 1, nome: 'Hambúrguer Clássico', descricao: 'Pão, carne, alface, tomate, queijo', valor_unitario: 25.90 },
-    { id: 2, nome: 'Batata Frita',         descricao: 'Porção média de batata crocante',   valor_unitario: 12.50 },
-    { id: 3, nome: 'Refrigerante',         descricao: 'Lata 350ml',                        valor_unitario: 8.00  },
-  ];
+  const [produtos, setProdutos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState({});
+  const [pagination, setPagination] = useState({ skip: 0, limit: 3, currentPage: 1 });
+  const [hasItems, setHasItems] = useState(true);
+
+  const handleView = (produto) => navigate(`/produto/view/${produto.id}`);
+  const handleEdit = (produto) => navigate(`/produto/edit/${produto.id}`);
+
+  const handleFilter = (newFilters) => {
+    setFilters(newFilters);
+    setPagination(prev => ({ ...prev, skip: 0, currentPage: 1 }));
+  };
+
+  const handleClearFilters = () => {
+    setFilters({});
+    setPagination(prev => ({ ...prev, skip: 0, currentPage: 1 }));
+  };
+
+  const handlePageChange = (newPage) => {
+    const newSkip = (newPage - 1) * pagination.limit;
+    setPagination(prev => ({ ...prev, skip: newSkip, currentPage: newPage }));
+  };
+
+  const handleItemsPerPageChange = (newLimit) => {
+    setPagination(prev => ({ ...prev, limit: newLimit, skip: 0, currentPage: 1 }));
+  };
+
+  const handleDelete = (produto) => {
+    showConfirm(
+      'Excluir Produto',
+      `Tem certeza que deseja excluir o produto "${produto.nome}"?`,
+      async () => {
+        try {
+          await produtoService.delete(produto.id);
+          showSnackbar('Produto excluído com sucesso!', 'success');
+          setProdutos(prev => prev.filter(p => p.id !== produto.id));
+        } catch {
+          showSnackbar('Erro ao excluir produto', 'error');
+        }
+      }
+    );
+  };
+
+  useEffect(() => {
+    const loadProdutos = async () => {
+      try {
+        setLoading(true);
+        const params = { skip: pagination.skip, limit: pagination.limit, ...filters };
+        const response = await produtoService.list(params);
+        const produtosData = Array.isArray(response) ? response : response.data || [];
+        setProdutos(produtosData);
+        setHasItems(produtosData.length > 0);
+      } catch {
+        showSnackbar('Erro ao carregar produtos', 'error');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProdutos();
+  }, [pagination.skip, pagination.limit, filters]);
 
   const formatCurrency = (value) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-  const getInitials = (nome) => nome.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-
-  const handleView   = (produto) => console.log("Visualizar:", produto);
-  const handleEdit   = (produto) => navigate(`/produto/${produto.id}`);
-  const handleDelete = (produto) => console.log("Excluir:", produto);
+  const getInitials = (nome) =>
+    nome.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
 
   const actions = (
     <Button
@@ -49,16 +106,21 @@ function ProdutoList() {
   return (
     <PageLayout title="Produtos" actions={actions}>
 
+      <Box sx={{ mb: 2 }}>
+        <ProdutoFilters
+          onFilter={handleFilter}
+          onClear={handleClearFilters}
+          filters={filters}
+        />
+      </Box>
+
       {/* Desktop */}
       <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-        <Paper
-          elevation={0}
-          sx={{ border: "0.5px solid #e2e8f0", borderRadius: 2, overflow: "hidden" }}
-        >
+        <Paper elevation={0} sx={{ border: "0.5px solid #e2e8f0", borderRadius: 2, overflow: "hidden" }}>
           <Table>
             <TableHead>
               <TableRow sx={{ bgcolor: "#f8fafc" }}>
-                {["#", "Produto", "Descrição", "Valor", "Ações"].map((h) => (
+                {["#", "Foto", "Produto", "Descrição", "Valor", "Ações"].map((h) => (
                   <TableCell
                     key={h}
                     sx={{ fontWeight: 600, fontSize: 12, color: "#94a3b8", py: 1.5, borderBottom: "0.5px solid #e2e8f0" }}
@@ -83,28 +145,38 @@ function ProdutoList() {
                   </TableCell>
 
                   <TableCell>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                      <Box
-                        sx={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 2,
-                          bgcolor: "#f59e0b22",
-                          border: "0.5px solid #f59e0b44",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          flexShrink: 0,
-                        }}
-                      >
+                    <Box
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                        bgcolor: "#f59e0b22",
+                        border: "0.5px solid #f59e0b44",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      {produto.foto ? (
+                        <img
+                          src={produto.foto}
+                          alt={produto.nome}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.target.style.display = 'none'; }}
+                        />
+                      ) : (
                         <Typography sx={{ fontSize: 11, fontWeight: 700, color: "#f59e0b" }}>
                           {getInitials(produto.nome)}
                         </Typography>
-                      </Box>
-                      <Typography sx={{ fontWeight: 500, fontSize: 14, color: "#1e293b" }}>
-                        {produto.nome}
-                      </Typography>
+                      )}
                     </Box>
+                  </TableCell>
+
+                  <TableCell>
+                    <Typography sx={{ fontWeight: 500, fontSize: 14, color: "#1e293b" }}>
+                      {produto.nome}
+                    </Typography>
                   </TableCell>
 
                   <TableCell>
@@ -126,13 +198,7 @@ function ProdutoList() {
                     <Chip
                       label={formatCurrency(produto.valor_unitario)}
                       size="small"
-                      sx={{
-                        bgcolor: "#d1fae5",
-                        color: "#065f46",
-                        fontWeight: 600,
-                        fontSize: 12,
-                        border: "none",
-                      }}
+                      sx={{ bgcolor: "#d1fae5", color: "#065f46", fontWeight: 600, fontSize: 12, border: "none" }}
                     />
                   </TableCell>
 
@@ -158,18 +224,15 @@ function ProdutoList() {
       {/* Mobile */}
       <Box sx={{ display: { xs: 'block', md: 'none' } }}>
         {produtos.map((produto) => (
-          <Card
-            key={produto.id}
-            elevation={0}
-            sx={{ mb: 1.5, border: "0.5px solid #e2e8f0", borderRadius: 2 }}
-          >
+          <Card key={produto.id} elevation={0} sx={{ mb: 1.5, border: "0.5px solid #e2e8f0", borderRadius: 2 }}>
             <CardContent sx={{ p: 2 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1.5 }}>
                 <Box
                   sx={{
-                    width: 40,
-                    height: 40,
+                    width: 48,
+                    height: 48,
                     borderRadius: 2,
+                    overflow: 'hidden',
                     bgcolor: "#f59e0b22",
                     border: "0.5px solid #f59e0b44",
                     display: "flex",
@@ -178,9 +241,18 @@ function ProdutoList() {
                     flexShrink: 0,
                   }}
                 >
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#f59e0b" }}>
-                    {getInitials(produto.nome)}
-                  </Typography>
+                  {produto.foto ? (
+                    <img
+                      src={produto.foto}
+                      alt={produto.nome}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  ) : (
+                    <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#f59e0b" }}>
+                      {getInitials(produto.nome)}
+                    </Typography>
+                  )}
                 </Box>
                 <Box sx={{ flex: 1 }}>
                   <Typography sx={{ fontWeight: 500, fontSize: 14, color: "#1e293b" }}>
@@ -213,6 +285,16 @@ function ProdutoList() {
           </Card>
         ))}
       </Box>
+
+      <Pagination
+        currentPage={pagination.currentPage}
+        itemsPerPage={pagination.limit}
+        onPageChange={handlePageChange}
+        onItemsPerPageChange={handleItemsPerPageChange}
+        loading={loading}
+        hasItems={hasItems}
+      />
+
     </PageLayout>
   );
 }
